@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Local data & outputs
+output/
+samples/
+one-offs/
+
+# Exclude real publisher scrapers; track only the sample template
+scrapers/*.py
+!scrapers/__init__.py
+!scrapers/sample_magazine.py

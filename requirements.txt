@@ -1,0 +1,6 @@
+beautifulsoup4
+openpyxl
+pandas
+playwright
+pydantic>=2.0
+requests
