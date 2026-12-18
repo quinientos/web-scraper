@@ -101,6 +101,8 @@ class BaseJournalPipeline(ABC):
         self,
         mode: Literal["discover_only", "extract"] = "discover_only",
         limit: Optional[int] = None,
+        triage_provider: Optional[Literal["claude", "gemini"]] = None,
+        triage_model: Optional[str] = None,
     ) -> None:
         self._preflight_ethical_check()
         async with async_playwright() as p:
@@ -109,13 +111,22 @@ class BaseJournalPipeline(ABC):
             page = await context.new_page()
             try:
                 if mode == "discover_only":
-                    await self._run_discovery(page)
+                    await self._run_discovery(
+                        page,
+                        triage_provider=triage_provider,
+                        triage_model=triage_model,
+                    )
                 elif mode == "extract":
                     await self._run_extraction(page, limit=limit)
             finally:
                 await browser.close()
 
-    async def _run_discovery(self, page: Page) -> None:
+    async def _run_discovery(self, 
+                        page: Page,
+                        triage_provider: Optional[Literal["claude", "gemini"]] = None,
+                        triage_model: Optional[str] = None,
+        ) -> None:
+        
         raw_items, pages_crawled = await self.discover(page)
 
         seen_urls: set[str] = set()
@@ -131,9 +142,26 @@ class BaseJournalPipeline(ABC):
         df.to_csv(self.manifest_path, index=False)
 
         rights_cert = scan_rights_and_terms(self.journal, self.base_url, MACOS_FIREFOX_UA)
+
+        if triage_provider is not None:
+            from core.agents import triage_rights_certificate
+
+            rights_cert.triage_brief = await triage_rights_certificate(
+                rights_cert,
+                user_agent=MACOS_FIREFOX_UA,
+                provider=triage_provider,
+                model=triage_model,
+            )
+            brief = rights_cert.triage_brief
+            print(
+                f"Agentic rights triage ({brief.model_used}): "
+                f"risk={brief.risk_level}, action={brief.recommended_action}"
+            )
+
         self.rights_cert_path.write_text(
             rights_cert.model_dump_json(indent=2), encoding="utf-8"
         )
+
         print(
             f"Rights scan complete: {len(rights_cert.pages_scanned)} policy pages hashed "
             f"-> {self.rights_cert_path.name}"

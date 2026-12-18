@@ -84,6 +84,18 @@ class PolicyPageScan(BaseModel):
     content_sha256: str
     matched_clauses: dict[str, list[str]] = Field(default_factory=dict)
 
+class RightsTriageBrief(BaseModel):
+    risk_level: Literal["low", "medium", "high"]
+    ai_tdm_stance: Literal[
+        "permitted", "restricted", "prohibited", "ambiguous", "not_mentioned"
+    ]
+    academic_exception_noted: bool = False
+    key_clauses: list[str] = Field(default_factory=list)
+    recommended_action: Literal["approve", "manual_legal_review", "halt"]
+    rationale: str = Field(
+    description="1-2 concise sentences justifying the risk level and recommended action. No internal deliberation."
+)
+    model_used: str
 
 class RightsCertificate(BaseModel):
     journal: str
@@ -96,3 +108,4 @@ class RightsCertificate(BaseModel):
     pages_scanned: list[PolicyPageScan] = Field(default_factory=list)
     hitl_rights_approved: bool = False
     review_notes: str = ""
+    triage_brief: Optional[RightsTriageBrief] = None
